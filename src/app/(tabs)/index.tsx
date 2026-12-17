@@ -38,6 +38,7 @@ import {
 import {
   CONCERT_CITIES,
   CONCERT_GENRES,
+  getGenreSectionMeta,
   QUICK_FILTER_OPTIONS,
   type QuickFilterValue,
 } from '@/constants/catalog';
@@ -531,11 +532,14 @@ export default function HomeCatalogScreen() {
 
             {selectedGenre === 'Semua' && genreSections.length > 1
               ? genreSections.map(({ genre, items }) => {
-                  <EventCarouselSection
+                  const meta = getGenreSectionMeta(genre);
+                  return (
+                    <EventCarouselSection
                       key={`filtered-genre-${genre}`}
                       sectionKey={`filtered-genre-${genre}`}
-                      kicker="GENRE MUSIK"
+                      kicker={meta.kicker}
                       title={genre}
+                      subtitle={meta.subtitle}
                       events={items}
                       cardWidth={carouselCardWidth}
                       onSelectEvent={openDetail}
@@ -599,11 +603,14 @@ export default function HomeCatalogScreen() {
 
             {/* 5. Dynamic Genre Sections */}
             {genreSections.map(({ genre, items }) => {
-              <EventCarouselSection
+              const meta = getGenreSectionMeta(genre);
+              return (
+                <EventCarouselSection
                   key={`genre-${genre}`}
                   sectionKey={`genre-${genre}`}
-                  kicker="GENRE MUSIK"
+                  kicker={meta.kicker}
                   title={genre}
+                  subtitle={meta.subtitle}
                   events={items}
                   cardWidth={carouselCardWidth}
                   onSelectEvent={openDetail}

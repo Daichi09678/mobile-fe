@@ -22,6 +22,10 @@ export const CONCERT_GENRES = [
   'EDM & Elektronik',
 ] as const;
 
+export interface GenreSectionMeta {
+  kicker: string;
+  subtitle: string;
+}
 
 export const GENRE_SECTION_META: Record<string, GenreSectionMeta> = {
   'Pop Indonesia': {
