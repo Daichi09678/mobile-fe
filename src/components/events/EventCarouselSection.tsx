@@ -72,12 +72,9 @@ export function EventCarouselSection({
           ) : null}
         </View>
 
-        <View style={styles.headerRight}>
-          {headerRight}
-          <View style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 9999, backgroundColor: Palette.bgSecondary }}>
-            <Text style={{ fontSize: 11.5, fontWeight: '700', color: Palette.cocoa }}>{events.length} konser</Text>
-          </View>
-        </View>
+        {headerRight ? (
+          <View style={styles.headerRight}>{headerRight}</View>
+        ) : null}
       </View>
 
       {subHeader}

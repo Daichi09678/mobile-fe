@@ -84,10 +84,6 @@ export function EventCard({
           transition={200}
         />
 
-        {/* Category Pill */}
-        <View style={{ position: 'absolute', top: 10, left: 10, paddingHorizontal: 10, paddingVertical: 4, borderRadius: Radii.pill, backgroundColor: 'rgba(255, 253, 249, 0.92)' }}>
-          <Text style={{ fontSize: 10.5, fontWeight: '700', color: Palette.espresso }} numberOfLines={1}>{event.category || 'Konser Musik'}</Text>
-        </View>
         {/* Only show status pill on image when closed/sold out to keep artwork clean */}
         {!isPurchasable ? (
           <View style={styles.closedBadge}>

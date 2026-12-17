@@ -288,7 +288,7 @@ export function PromoBannerCard() {
           </View>
           <View style={styles.promoHeaderText}>
             <Text style={styles.promoTitle}>
-              Voucher Resmi <Text style={styles.promoTitleGold}>Pelanggan</Text>
+              Voucher Diskon <Text style={styles.promoTitleGold}>Konser</Text>
             </Text>
             <Text style={styles.promoDesc} numberOfLines={2}>
               Gunakan kode ini di halaman checkout untuk potongan harga tiket resmi.
