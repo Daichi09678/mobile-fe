@@ -1,8 +1,8 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { Ticket, User } from 'lucide-react-native';
+import { Search, Ticket, User, X } from 'lucide-react-native';
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Fonts, Palette, Radii, Shadows } from '@/constants/theme';
 
 const LOGO_ASSET = require('@/assets/images/Logo.png');
@@ -11,12 +11,20 @@ interface BrandHeaderProps {
   userName?: string | null;
   activeTicketCount?: number;
   isAuthenticated?: boolean;
+  showSearch?: boolean;
+  searchValue?: string;
+  onChangeSearch?: (value: string) => void;
+  searchPlaceholder?: string;
 }
 
 export function BrandHeader({
   userName,
   activeTicketCount = 0,
   isAuthenticated = false,
+  showSearch = false,
+  searchValue = '',
+  onChangeSearch,
+  searchPlaceholder = 'Cari konser, musisi, venue, atau kota...',
 }: BrandHeaderProps) {
   const initial = userName?.trim()?.[0]?.toUpperCase() || 'U';
 
@@ -73,6 +81,30 @@ export function BrandHeader({
         </View>
       </View>
 
+      {showSearch && onChangeSearch ? (
+        <View style={styles.searchBar}>
+          <Search size={16.5} color={Palette.caramel} />
+          <TextInput
+            value={searchValue}
+            onChangeText={onChangeSearch}
+            placeholder={searchPlaceholder}
+            placeholderTextColor={Palette.latte}
+            style={styles.searchInput}
+            returnKeyType="search"
+            autoCorrect={false}
+            clearButtonMode="never"
+            accessibilityLabel={searchPlaceholder}
+          />
+          {searchValue.length > 0 ? (
+            <Pressable
+              onPress={() => onChangeSearch('')}
+              style={styles.clearBtn}
+              hitSlop={8}
+              accessibilityLabel="Hapus pencarian"
+            >
+              <X size={15} color={Palette.mocha} />
+            </Pressable>
+          ) : null}
         </View>
       ) : null}
     </View>

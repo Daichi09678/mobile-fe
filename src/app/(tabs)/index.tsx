@@ -322,10 +322,13 @@ export default function HomeCatalogScreen() {
       <BrandHeader
         userName={user?.name}
         isAuthenticated={authStatus === 'authenticated'}
-        
+        showSearch
+        searchValue={searchInput}
+        onChangeSearch={setSearchInput}
+        searchPlaceholder={searchPlaceholder}
       />
 
-      {isSearching ? (
+      {false ? (
         <FlatList
           data={isSearchPending ? [] : displayedEvents}
           keyExtractor={(item) => `search-${item.id}`}
