@@ -328,7 +328,7 @@ export default function HomeCatalogScreen() {
         searchPlaceholder={searchPlaceholder}
       />
 
-      {false ? (
+      {isSearching ? (
         <FlatList
           data={isSearchPending ? [] : displayedEvents}
           keyExtractor={(item) => `search-${item.id}`}
@@ -398,6 +398,7 @@ export default function HomeCatalogScreen() {
         >
         {/* Editorial Hero Intro */}
         <View style={styles.heroIntro}>
+          <Text style={{ fontSize: 10.5, fontWeight: "700", color: Palette.cocoa }}>KURASI KONSER RESMI INDONESIA</Text>
           <Text style={styles.heroTitle}>
             Temukan Pengalaman{' '}
             <Text style={styles.heroTitleAccent}>Konser Impianmu</Text>
