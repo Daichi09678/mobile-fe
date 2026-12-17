@@ -5,6 +5,7 @@ export type BackendEventStatus = 'DRAFT' | 'PUBLISHED' | 'COMPLETED' | 'CANCELLE
 export interface BackendEventListItem {
   id: string;
   organizerId: string;
+  organizerName?: string | null;
   name: string;
   bannerUrl?: string | null;
   category: string;
@@ -15,6 +16,9 @@ export interface BackendEventListItem {
   status: string;
   isSalesOpen?: boolean;
   inventoryMode: string;
+  lowestPrice?: string | number | null;
+  totalAvailable?: number | null;
+  soldOut?: boolean | null;
   createdAt: string;
 }
 

@@ -99,6 +99,20 @@ export function formatTimeRange(
   return `${start} – ${end} WIB`;
 }
 
+const MONTHS_TITLE_ID = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'Mei',
+  'Jun',
+  'Jul',
+  'Agu',
+  'Sep',
+  'Okt',
+  'Nov',
+  'Des',
+];
 
 export function formatDateTime(iso: string | null | undefined): string {
   const date = iso ? new Date(iso) : null;
@@ -106,6 +120,16 @@ export function formatDateTime(iso: string | null | undefined): string {
   return `${formatShortDate(iso)} · ${formatTime(iso)} WIB`;
 }
 
+export function formatCompactEventDateTime(iso: string | null | undefined): string {
+  const date = iso ? new Date(iso) : null;
+  if (!date || Number.isNaN(date.getTime())) return 'Jadwal menyusul';
+  const day = date.getDate();
+  const month = MONTHS_TITLE_ID[date.getMonth()] ?? '';
+  const shortYear = String(date.getFullYear()).slice(-2);
+  const hh = String(date.getHours()).padStart(2, '0');
+  const mm = String(date.getMinutes()).padStart(2, '0');
+  return `${day} ${month} '${shortYear} · ${hh}.${mm} WIB`;
+}
 
 export function formatCountdown(expiresAtIso: string | null | undefined, nowMs = Date.now()): {
   expired: boolean;
