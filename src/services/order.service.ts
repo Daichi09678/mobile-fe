@@ -65,11 +65,4 @@ export const orderService = {
       { method: 'POST' },
     );
   },
-
-  async confirmSandboxOrder(orderId: string) {
-    return apiClient<OrderDetailResponse>(
-      `/orders/${encodeURIComponent(orderId)}/confirm-sandbox`,
-      { method: 'POST' },
-    );
-  },
 };

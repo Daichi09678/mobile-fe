@@ -1,3 +1,5 @@
+import type { BackendSeat } from '@/types/event.types';
+
 export type BackendOrderStatus =
   | 'PENDING'
   | 'PAID'
@@ -12,7 +14,7 @@ export interface CheckoutItemRequest {
   ticketTypeId: string;
   pricingPhaseId: string;
   quantity: number;
-  seatIds?: string[];
+  rowLabel?: string;
 }
 
 export interface CheckoutRequest {
@@ -64,6 +66,7 @@ export interface TicketResponse {
   orderItemId: string;
   ticketTypeId: string;
   seatId?: string | null;
+  seatLabel?: string | null;
   ticketCode: string;
   qrToken: string;
   status: BackendTicketStatus;
@@ -85,6 +88,7 @@ export interface OrderDetailResponse {
   createdAt: string;
   updatedAt: string;
   items: OrderItemResponse[];
+  assignedSeats?: BackendSeat[];
   payment?: PaymentResponse | null;
   tickets?: TicketResponse[];
 }

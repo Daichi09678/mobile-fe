@@ -143,7 +143,9 @@ export default function CheckoutScreen() {
             ticketTypeId: i.ticketTypeId,
             pricingPhaseId: i.pricingPhaseId,
             quantity: i.quantity,
-            ...(i.seatIds.length > 0 ? { seatIds: i.seatIds } : {}),
+            ...(i.seatingType === 'SEATED' && i.rowLabel
+              ? { rowLabel: i.rowLabel }
+              : {}),
           })),
           ...(voucherCode ? { voucherCodes: [voucherCode] } : {}),
           paymentMethod,
@@ -244,9 +246,11 @@ export default function CheckoutScreen() {
                     <Text style={styles.itemSub}>
                       Fase {item.pricingPhaseName} · {formatIDR(item.unitPrice)} / tiket
                     </Text>
-                    {item.seatLabels.length > 0 ? (
+                    {item.seatingType === 'SEATED' ? (
                       <Text style={styles.seatTag}>
-                        Kursi: {item.seatLabels.join(', ')}
+                        {item.rowLabel
+                          ? `Preferensi Baris ${item.rowLabel} (kursi otomatis)`
+                          : 'Kursi otomatis oleh sistem'}
                       </Text>
                     ) : null}
                   </View>

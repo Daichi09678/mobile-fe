@@ -45,8 +45,8 @@ export default function SelectTicketsScreen() {
 
   const setEvent = useCheckoutStore((s) => s.setEvent);
   const items = useCheckoutStore((s) => s.items);
-  const setAreaQuantity = useCheckoutStore((s) => s.setAreaQuantity);
-  const setSeatedSelection = useCheckoutStore((s) => s.setSeatedSelection);
+  const setTicketQuantity = useCheckoutStore((s) => s.setTicketQuantity);
+  const setSeatedRowLabel = useCheckoutStore((s) => s.setSeatedRowLabel);
 
   const [event, setLocalEvent] = useState<BackendEventDetail | null>(null);
   const [ticketTypes, setTicketTypes] = useState<BackendTicketType[]>([]);
@@ -226,37 +226,74 @@ export default function SelectTicketsScreen() {
                       />
                     </View>
 
-                    {/* Action Area: Stepper (AREA) vs Seat Picker (SEATED) */}
+                    {/* Action Area: Quantity Stepper + Optional Row Preference (SEATED) */}
                     <View style={styles.tierActionRow}>
+                      <View style={styles.stepperRow}>
+                        <Text style={styles.mutedSmall}>Jumlah Tiket</Text>
+                        <View style={styles.stepper}>
+                          <Pressable
+                            onPress={() => {
+                              if (!phase || currentQty <= 0) return;
+                              if (Platform.OS !== 'web') {
+                                Haptics.selectionAsync().catch(() => {});
+                              }
+                              setTicketQuantity(tt, phase, currentQty - 1);
+                            }}
+                            disabled={currentQty <= 0}
+                            style={[
+                              styles.stepBtn,
+                              currentQty <= 0 && styles.stepBtnDisabled,
+                            ]}
+                            accessibilityLabel={`Kurangi tiket ${tt.name}`}
+                          >
+                            <Minus size={16} color={Palette.espresso} />
+                          </Pressable>
+                          <Text style={styles.stepVal}>{currentQty}</Text>
+                          <Pressable
+                            onPress={() => {
+                              if (!phase || !canAddMore) return;
+                              if (Platform.OS !== 'web') {
+                                Haptics.selectionAsync().catch(() => {});
+                              }
+                              setTicketQuantity(tt, phase, currentQty + 1);
+                            }}
+                            disabled={!canAddMore}
+                            style={[
+                              styles.stepBtn,
+                              !canAddMore && styles.stepBtnDisabled,
+                            ]}
+                            accessibilityLabel={`Tambah tiket ${tt.name}`}
+                          >
+                            <Plus size={16} color={Palette.espresso} />
+                          </Pressable>
+                        </View>
+                      </View>
+
                       {tt.seatingType === 'SEATED' ? (
                         <View style={styles.seatedActionWrap}>
-                          {selected && selected.seatLabels.length > 0 ? (
-                            <Text style={styles.selectedSeatsText}>
-                              Kursi: {selected.seatLabels.join(', ')}
-                            </Text>
-                          ) : (
-                            <Text style={styles.mutedSmall}>
-                              Pilih posisi kursi langsung pada denah
-                            </Text>
-                          )}
+                          <Text style={styles.selectedSeatsText}>
+                            {selected?.rowLabel
+                              ? `Preferensi: Baris ${selected.rowLabel} (kursi otomatis)`
+                              : 'Kursi dipilih otomatis (bersebelahan jika >1)'}
+                          </Text>
                           <AppButton
                             title={
-                              currentQty > 0
-                                ? `Ubah Kursi (${currentQty})`
-                                : 'Pilih Kursi'
+                              selected?.rowLabel
+                                ? `Baris ${selected.rowLabel}`
+                                : 'Denah & Baris'
                             }
                             onPress={() => {
                               if (!phase) return;
                               setSeatPickerTarget({ ticketType: tt, phase });
                             }}
-                            disabled={isSoldOut || remainingOrderCap <= 0}
-                            variant={currentQty > 0 ? 'primary' : 'secondary'}
+                            disabled={isSoldOut}
+                            variant={selected?.rowLabel ? 'primary' : 'secondary'}
                             size="sm"
                             icon={
                               <Armchair
                                 size={15}
                                 color={
-                                  currentQty > 0
+                                  selected?.rowLabel
                                     ? Palette.bgPrimary
                                     : Palette.espresso
                                 }
@@ -264,48 +301,7 @@ export default function SelectTicketsScreen() {
                             }
                           />
                         </View>
-                      ) : (
-                        <View style={styles.stepperRow}>
-                          <Text style={styles.mutedSmall}>Jumlah Tiket</Text>
-                          <View style={styles.stepper}>
-                            <Pressable
-                              onPress={() => {
-                                if (!phase || currentQty <= 0) return;
-                                if (Platform.OS !== 'web') {
-                                  Haptics.selectionAsync().catch(() => {});
-                                }
-                                setAreaQuantity(tt, phase, currentQty - 1);
-                              }}
-                              disabled={currentQty <= 0}
-                              style={[
-                                styles.stepBtn,
-                                currentQty <= 0 && styles.stepBtnDisabled,
-                              ]}
-                              accessibilityLabel={`Kurangi tiket ${tt.name}`}
-                            >
-                              <Minus size={16} color={Palette.espresso} />
-                            </Pressable>
-                            <Text style={styles.stepVal}>{currentQty}</Text>
-                            <Pressable
-                              onPress={() => {
-                                if (!phase || !canAddMore) return;
-                                if (Platform.OS !== 'web') {
-                                  Haptics.selectionAsync().catch(() => {});
-                                }
-                                setAreaQuantity(tt, phase, currentQty + 1);
-                              }}
-                              disabled={!canAddMore}
-                              style={[
-                                styles.stepBtn,
-                                !canAddMore && styles.stepBtnDisabled,
-                              ]}
-                              accessibilityLabel={`Tambah tiket ${tt.name}`}
-                            >
-                              <Plus size={16} color={Palette.espresso} />
-                            </Pressable>
-                          </View>
-                        </View>
-                      )}
+                      ) : null}
                     </View>
                   </View>
                 );
@@ -343,30 +339,27 @@ export default function SelectTicketsScreen() {
         unitPrice={
           seatPickerTarget ? parseDecimal(seatPickerTarget.phase.price) : 0
         }
-        initialSeatIds={
+        quantity={
           seatPickerTarget
             ? (items.find(
                 (i) => i.ticketTypeId === seatPickerTarget.ticketType.id,
-              )?.seatIds ?? [])
-            : []
+              )?.quantity ?? 0)
+            : 0
         }
-        maxSelectable={
+        initialRowLabel={
           seatPickerTarget
-            ? MAX_TICKETS_PER_ORDER -
-              items
-                .filter(
-                  (i) => i.ticketTypeId !== seatPickerTarget.ticketType.id,
-                )
-                .reduce((sum, i) => sum + i.quantity, 0)
-            : MAX_TICKETS_PER_ORDER
+            ? (items.find(
+                (i) => i.ticketTypeId === seatPickerTarget.ticketType.id,
+              )?.rowLabel ?? '')
+            : ''
         }
         onClose={() => setSeatPickerTarget(null)}
-        onConfirm={(seats) => {
+        onConfirm={(rowLabel) => {
           if (seatPickerTarget) {
-            setSeatedSelection(
+            setSeatedRowLabel(
               seatPickerTarget.ticketType,
               seatPickerTarget.phase,
-              seats,
+              rowLabel,
             );
           }
           setSeatPickerTarget(null);
@@ -488,6 +481,7 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     borderTopWidth: 1,
     borderTopColor: Palette.borderSubtle,
+    gap: 10,
   },
   stepperRow: {
     flexDirection: 'row',

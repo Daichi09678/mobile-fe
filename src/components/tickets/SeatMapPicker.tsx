@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { X } from 'lucide-react-native';
+import { Sparkles, X } from 'lucide-react-native';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -23,29 +23,29 @@ interface SeatMapPickerProps {
   visible: boolean;
   ticketType: BackendTicketType | null;
   unitPrice: number;
-  initialSeatIds: string[];
-  maxSelectable: number;
+  quantity: number;
+  initialRowLabel: string;
   onClose: () => void;
-  onConfirm: (seats: BackendSeat[]) => void;
+  onConfirm: (rowLabel: string) => void;
 }
 
 export function SeatMapPicker({
   visible,
   ticketType,
   unitPrice,
-  initialSeatIds,
-  maxSelectable,
+  quantity,
+  initialRowLabel,
   onClose,
   onConfirm,
 }: SeatMapPickerProps) {
   const [seats, setSeats] = useState<BackendSeat[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [selectedIds, setSelectedIds] = useState<string[]>(initialSeatIds);
+  const [selectedRow, setSelectedRow] = useState<string>(initialRowLabel);
 
   useEffect(() => {
     if (!visible || !ticketType) return;
-    setSelectedIds(initialSeatIds);
+    setSelectedRow(initialRowLabel);
     setLoading(true);
     setError(null);
     ticketService
@@ -61,43 +61,38 @@ export function SeatMapPicker({
         );
       })
       .finally(() => setLoading(false));
-  }, [visible, ticketType, initialSeatIds]);
+  }, [visible, ticketType, initialRowLabel]);
 
   const groupedRows = useMemo(() => {
     const map = new Map<string, BackendSeat[]>();
     for (const seat of seats) {
-      const row = seat.rowLabel || 'A';
+      const row = (seat.rowLabel || 'A').toUpperCase();
       const arr = map.get(row) ?? [];
       arr.push(seat);
       map.set(row, arr);
     }
     return Array.from(map.entries())
       .sort(([a], [b]) => a.localeCompare(b))
-      .map(([rowLabel, rowSeats]) => ({
-        rowLabel,
-        seats: rowSeats.sort((a, b) => a.seatNumber - b.seatNumber),
-      }));
+      .map(([rowLabel, rowSeats]) => {
+        const sorted = rowSeats.sort((a, b) => a.seatNumber - b.seatNumber);
+        const availableCount = sorted.filter(
+          (s) => s.status === 'AVAILABLE',
+        ).length;
+        return {
+          rowLabel,
+          seats: sorted,
+          availableCount,
+        };
+      });
   }, [seats]);
 
-  const selectedSeats = useMemo(
-    () => seats.filter((s) => selectedIds.includes(s.id)),
-    [seats, selectedIds],
-  );
+  const minNeeded = Math.max(1, quantity);
 
-  const toggleSeat = (seat: BackendSeat) => {
-    if (seat.status !== 'AVAILABLE') return;
+  const selectRow = (rowLabel: string) => {
     if (Platform.OS !== 'web') {
       Haptics.selectionAsync().catch(() => {});
     }
-    setSelectedIds((prev) => {
-      if (prev.includes(seat.id)) {
-        return prev.filter((id) => id !== seat.id);
-      }
-      if (prev.length >= maxSelectable) {
-        return prev;
-      }
-      return [...prev, seat.id];
-    });
+    setSelectedRow(rowLabel);
   };
 
   return (
@@ -106,14 +101,24 @@ export function SeatMapPicker({
         {/* Header */}
         <View style={styles.header}>
           <View>
-            <Text style={styles.headerKicker}>DENAH KURSI</Text>
+            <Text style={styles.headerKicker}>DENAH KURSI · AUTO-ASSIGN</Text>
             <Text style={styles.headerTitle}>
-              {ticketType?.name || 'Pilih Kursi'}
+              {ticketType?.name || 'Pilih Preferensi Baris'}
             </Text>
           </View>
           <Pressable onPress={onClose} style={styles.closeBtn}>
             <X size={20} color={Palette.espresso} />
           </Pressable>
+        </View>
+
+        {/* Info Banner */}
+        <View style={styles.infoBanner}>
+          <Sparkles size={15} color={Palette.caramel} />
+          <Text style={styles.infoText}>
+            Kursi dialokasikan otomatis oleh sistem (diprioritaskan bersebelahan
+            jika memesan &gt;1 tiket). Ketuk baris untuk memilih preferensi
+            baris (opsional).
+          </Text>
         </View>
 
         {/* Legend */}
@@ -124,7 +129,7 @@ export function SeatMapPicker({
           </View>
           <View style={styles.legendItem}>
             <View style={[styles.legendDot, styles.seatSelected]} />
-            <Text style={styles.legendText}>Dipilih</Text>
+            <Text style={styles.legendText}>Baris Dipilih</Text>
           </View>
           <View style={styles.legendItem}>
             <View style={[styles.legendDot, styles.seatUnavailable]} />
@@ -159,47 +164,106 @@ export function SeatMapPicker({
             style={styles.flex}
             contentContainerStyle={styles.gridScroll}
           >
+            {/* Any Row (Auto) Option */}
+            <Pressable
+              onPress={() => selectRow('')}
+              style={[
+                styles.autoOption,
+                selectedRow === '' && styles.autoOptionSelected,
+              ]}
+            >
+              <Text
+                style={[
+                  styles.autoOptionText,
+                  selectedRow === '' && styles.autoOptionTextSelected,
+                ]}
+              >
+                Otomatis · Semua Baris (Bebas)
+              </Text>
+              <Text
+                style={[
+                  styles.autoOptionSub,
+                  selectedRow === '' && styles.autoOptionSubSelected,
+                ]}
+              >
+                Dipilihkan acak / bersebelahan dari seluruh baris tersedia
+              </Text>
+            </Pressable>
+
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               <View style={styles.rowsContainer}>
-                {groupedRows.map((row) => (
-                  <View key={row.rowLabel} style={styles.seatRow}>
-                    <View style={styles.rowTag}>
-                      <Text style={styles.rowTagText}>{row.rowLabel}</Text>
-                    </View>
-                    <View style={styles.rowSeats}>
-                      {row.seats.map((seat) => {
-                        const isSelected = selectedIds.includes(seat.id);
-                        const isAvailable = seat.status === 'AVAILABLE';
-                        return (
-                          <Pressable
-                            key={seat.id}
-                            disabled={!isAvailable}
-                            onPress={() => toggleSeat(seat)}
-                            accessibilityLabel={`Kursi ${seat.label}`}
-                            style={[
-                              styles.seatCell,
-                              !isAvailable
-                                ? styles.seatUnavailable
-                                : isSelected
-                                  ? styles.seatSelected
-                                  : styles.seatAvailable,
-                            ]}
-                          >
-                            <Text
+                {groupedRows.map((row) => {
+                  const isRowSelected = selectedRow === row.rowLabel;
+                  const canPickRow = row.availableCount >= minNeeded;
+                  return (
+                    <Pressable
+                      key={row.rowLabel}
+                      disabled={!canPickRow}
+                      onPress={() =>
+                        selectRow(isRowSelected ? '' : row.rowLabel)
+                      }
+                      style={[
+                        styles.seatRow,
+                        isRowSelected && styles.seatRowSelected,
+                        !canPickRow && styles.seatRowDisabled,
+                      ]}
+                    >
+                      <View
+                        style={[
+                          styles.rowTag,
+                          isRowSelected && styles.rowTagSelected,
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.rowTagText,
+                            isRowSelected && styles.rowTagTextSelected,
+                          ]}
+                        >
+                          {row.rowLabel}
+                        </Text>
+                        <Text
+                          style={[
+                            styles.rowAvailText,
+                            isRowSelected && styles.rowAvailTextSelected,
+                          ]}
+                        >
+                          {row.availableCount}
+                        </Text>
+                      </View>
+                      <View style={styles.rowSeats}>
+                        {row.seats.map((seat) => {
+                          const isAvailable = seat.status === 'AVAILABLE';
+                          return (
+                            <View
+                              key={seat.id}
                               style={[
-                                styles.seatLabel,
-                                !isAvailable && styles.seatLabelDisabled,
-                                isSelected && styles.seatLabelSelected,
+                                styles.seatCell,
+                                !isAvailable
+                                  ? styles.seatUnavailable
+                                  : isRowSelected
+                                    ? styles.seatSelected
+                                    : styles.seatAvailable,
                               ]}
                             >
-                              {seat.seatNumber}
-                            </Text>
-                          </Pressable>
-                        );
-                      })}
-                    </View>
-                  </View>
-                ))}
+                              <Text
+                                style={[
+                                  styles.seatLabel,
+                                  !isAvailable && styles.seatLabelDisabled,
+                                  isAvailable &&
+                                    isRowSelected &&
+                                    styles.seatLabelSelected,
+                                ]}
+                              >
+                                {seat.seatNumber}
+                              </Text>
+                            </View>
+                          );
+                        })}
+                      </View>
+                    </Pressable>
+                  );
+                })}
               </View>
             </ScrollView>
           </ScrollView>
@@ -209,18 +273,20 @@ export function SeatMapPicker({
         <View style={styles.footer}>
           <View style={styles.footerInfo}>
             <Text style={styles.footerMeta}>
-              {selectedSeats.length}/{maxSelectable} kursi dipilih
-              {selectedSeats.length > 0
-                ? ` · ${selectedSeats.map((s) => s.label).join(', ')}`
-                : ''}
+              {quantity > 0 ? `${quantity} tiket · ` : ''}
+              {selectedRow
+                ? `Preferensi Baris ${selectedRow} (auto-assign)`
+                : 'Semua Baris (auto-assign)'}
             </Text>
             <Text style={styles.footerTotal}>
-              {formatIDR(selectedSeats.length * unitPrice)}
+              {quantity > 0
+                ? formatIDR(quantity * unitPrice)
+                : formatIDR(unitPrice)}
             </Text>
           </View>
           <AppButton
-            title="Simpan Pilihan Kursi"
-            onPress={() => onConfirm(selectedSeats)}
+            title="Simpan Preferensi Baris"
+            onPress={() => onConfirm(selectedRow)}
             variant="caramel"
             fullWidth
             size="md"
@@ -264,11 +330,27 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  infoBanner: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    backgroundColor: Palette.bgCard,
+    borderBottomWidth: 1,
+    borderBottomColor: Palette.borderSubtle,
+  },
+  infoText: {
+    flex: 1,
+    fontSize: 12,
+    lineHeight: 17,
+    color: Palette.mocha,
+  },
   legendRow: {
     flexDirection: 'row',
     justifyContent: 'center',
     gap: 18,
-    paddingVertical: 12,
+    paddingVertical: 10,
     backgroundColor: Palette.bgSecondary,
     borderBottomWidth: 1,
     borderBottomColor: Palette.borderSubtle,
@@ -278,8 +360,8 @@ const styles = StyleSheet.create({
   legendText: { fontSize: 12, fontWeight: '600', color: Palette.cocoa },
   stageWrap: {
     paddingHorizontal: 28,
-    paddingTop: 18,
-    paddingBottom: 10,
+    paddingTop: 14,
+    paddingBottom: 8,
   },
   stageArc: {
     backgroundColor: Palette.espresso,
@@ -305,32 +387,86 @@ const styles = StyleSheet.create({
   padBox: { padding: 20 },
   loadingText: { fontSize: 13.5, color: Palette.mocha, textAlign: 'center' },
   gridScroll: {
-    padding: 18,
+    padding: 16,
     paddingBottom: 32,
+    gap: 14,
+  },
+  autoOption: {
+    backgroundColor: Palette.bgCard,
+    borderWidth: 1.5,
+    borderColor: Palette.bgMuted,
+    borderRadius: Radii.md,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    gap: 2,
+  },
+  autoOptionSelected: {
+    backgroundColor: Palette.espresso,
+    borderColor: Palette.espresso,
+  },
+  autoOptionText: {
+    fontSize: 13.5,
+    fontWeight: '800',
+    color: Palette.espresso,
+  },
+  autoOptionTextSelected: {
+    color: Palette.gold,
+  },
+  autoOptionSub: {
+    fontSize: 11.5,
+    color: Palette.mocha,
+  },
+  autoOptionSubSelected: {
+    color: 'rgba(250, 246, 240, 0.78)',
   },
   rowsContainer: { gap: 10 },
   seatRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+    padding: 6,
+    borderRadius: Radii.md,
+    borderWidth: 1.5,
+    borderColor: 'transparent',
+  },
+  seatRowSelected: {
+    backgroundColor: 'rgba(198, 124, 78, 0.09)',
+    borderColor: Palette.caramel,
+  },
+  seatRowDisabled: {
+    opacity: 0.55,
   },
   rowTag: {
-    width: 30,
-    height: 36,
+    width: 36,
+    paddingVertical: 4,
     borderRadius: 8,
     backgroundColor: Palette.bgSecondary,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  rowTagSelected: {
+    backgroundColor: Palette.espresso,
   },
   rowTagText: {
     fontSize: 12.5,
     fontWeight: '800',
     color: Palette.cocoa,
   },
+  rowTagTextSelected: {
+    color: Palette.gold,
+  },
+  rowAvailText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: Palette.mocha,
+  },
+  rowAvailTextSelected: {
+    color: 'rgba(250, 246, 240, 0.85)',
+  },
   rowSeats: { flexDirection: 'row', gap: 8 },
   seatCell: {
-    width: 38,
-    height: 38,
+    width: 36,
+    height: 36,
     borderRadius: 10,
     borderWidth: 1.5,
     alignItems: 'center',
@@ -349,7 +485,7 @@ const styles = StyleSheet.create({
     borderColor: Palette.bgMuted,
   },
   seatLabel: {
-    fontSize: 12.5,
+    fontSize: 12,
     fontWeight: '700',
     color: Palette.espresso,
   },

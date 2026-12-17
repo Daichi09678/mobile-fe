@@ -104,29 +104,6 @@ export default function PaymentScreen() {
     }
   };
 
-  const handleConfirmSandbox = async () => {
-    if (!order) return;
-    setBusyAction('pay');
-    try {
-      const res = await orderService.confirmSandboxOrder(order.id);
-      setOrder(res.data);
-      if (Platform.OS !== 'web') {
-        Haptics.notificationAsync(
-          Haptics.NotificationFeedbackType.Success,
-        ).catch(() => {});
-      }
-    } catch (err: unknown) {
-      Alert.alert(
-        'Konfirmasi Gagal',
-        err instanceof Error
-          ? err.message
-          : 'Tidak dapat mengonfirmasi status pembayaran.',
-      );
-    } finally {
-      setBusyAction(null);
-    }
-  };
-
   const handleOpenExternalBrowser = async () => {
     const url = order?.payment?.paymentUrl;
     if (!url) return;
@@ -322,15 +299,6 @@ export default function PaymentScreen() {
                   size="lg"
                 />
                 <AppButton
-                  title="Saya Sudah Bayar (Terbitkan E-Ticket)"
-                  onPress={handleConfirmSandbox}
-                  loading={busyAction === 'pay'}
-                  variant="primary"
-                  fullWidth
-                  size="md"
-                  icon={<CheckCircle2 size={16} color={Palette.bgPrimary} />}
-                />
-                <AppButton
                   title="Buka di Browser Eksternal"
                   onPress={handleOpenExternalBrowser}
                   variant="secondary"
@@ -400,6 +368,12 @@ export default function PaymentScreen() {
               <Text style={styles.itemPrice}>{formatIDR(item.subtotal)}</Text>
             </View>
           ))}
+          {order.assignedSeats && order.assignedSeats.length > 0 ? (
+            <Text style={styles.assignedSeatsText}>
+              Kursi Ditetapkan:{' '}
+              {order.assignedSeats.map((s) => s.label).join(', ')}
+            </Text>
+          ) : null}
         </View>
       </ScrollView>
 
@@ -450,7 +424,7 @@ export default function PaymentScreen() {
                   url.includes('status_code=200')
                 ) {
                   setWebViewOpen(false);
-                  handleConfirmSandbox();
+                  loadOrder(true);
                 }
               }}
             />
@@ -591,4 +565,10 @@ const styles = StyleSheet.create({
   itemName: { fontSize: 14, fontWeight: '700', color: Palette.espresso },
   itemSub: { fontSize: 12, color: Palette.mocha },
   itemPrice: { fontSize: 14, fontWeight: '800', color: Palette.espresso },
+  assignedSeatsText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: Palette.caramel,
+    paddingTop: 4,
+  },
 });

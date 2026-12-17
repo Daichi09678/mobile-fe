@@ -5,7 +5,6 @@ import type {
   BackendEventDetail,
   BackendPricingPhase,
   BackendSeatingType,
-  BackendSeat,
   BackendTicketType,
 } from '@/types/event.types';
 import { parseDecimal } from '@/types/event.types';
@@ -18,8 +17,7 @@ export interface SelectedCartItem {
   pricingPhaseName: string;
   unitPrice: number;
   quantity: number;
-  seatIds: string[];
-  seatLabels: string[];
+  rowLabel?: string;
 }
 
 interface CheckoutStoreState {
@@ -29,15 +27,16 @@ interface CheckoutStoreState {
   voucherCode: string;
   idempotencyKey: string;
   setEvent: (event: BackendEventDetail) => void;
-  setAreaQuantity: (
+  setTicketQuantity: (
     ticketType: BackendTicketType,
     phase: BackendPricingPhase,
     nextQty: number,
+    rowLabel?: string,
   ) => void;
-  setSeatedSelection: (
+  setSeatedRowLabel: (
     ticketType: BackendTicketType,
     phase: BackendPricingPhase,
-    seats: BackendSeat[],
+    rowLabel?: string,
   ) => void;
   setPaymentMethod: (method: string) => void;
   setVoucherCode: (code: string) => void;
@@ -76,8 +75,9 @@ export const useCheckoutStore = create<CheckoutStoreState>((set, get) => ({
     }
   },
 
-  setAreaQuantity: (ticketType, phase, nextQty) => {
+  setTicketQuantity: (ticketType, phase, nextQty, rowLabel) => {
     const items = get().items;
+    const existing = items.find((i) => i.ticketTypeId === ticketType.id);
     const otherQty = items
       .filter((i) => i.ticketTypeId !== ticketType.id)
       .reduce((sum, i) => sum + i.quantity, 0);
@@ -86,6 +86,11 @@ export const useCheckoutStore = create<CheckoutStoreState>((set, get) => ({
       Math.min(MAX_TICKETS_PER_ORDER - otherQty, ticketType.availableCount),
     );
     const clamped = Math.max(0, Math.min(nextQty, maxAllowed));
+
+    const resolvedRow =
+      ticketType.seatingType === 'SEATED'
+        ? (rowLabel !== undefined ? rowLabel : existing?.rowLabel)?.trim().toUpperCase() || undefined
+        : undefined;
 
     const filtered = items.filter((i) => i.ticketTypeId !== ticketType.id);
     if (clamped > 0) {
@@ -97,36 +102,48 @@ export const useCheckoutStore = create<CheckoutStoreState>((set, get) => ({
         pricingPhaseName: phase.name,
         unitPrice: parseDecimal(phase.price),
         quantity: clamped,
-        seatIds: [],
-        seatLabels: [],
+        ...(resolvedRow ? { rowLabel: resolvedRow } : {}),
       });
     }
     set({ items: filtered, idempotencyKey: makeKey() });
   },
 
-  setSeatedSelection: (ticketType, phase, seats) => {
+  setSeatedRowLabel: (ticketType, phase, rowLabel) => {
     const items = get().items;
-    const otherQty = items
-      .filter((i) => i.ticketTypeId !== ticketType.id)
-      .reduce((sum, i) => sum + i.quantity, 0);
-    const maxAllowed = Math.max(0, MAX_TICKETS_PER_ORDER - otherQty);
-    const sliced = seats.slice(0, maxAllowed);
-
-    const filtered = items.filter((i) => i.ticketTypeId !== ticketType.id);
-    if (sliced.length > 0) {
-      filtered.push({
-        ticketTypeId: ticketType.id,
-        ticketTypeName: ticketType.name,
-        seatingType: 'SEATED',
-        pricingPhaseId: phase.id,
-        pricingPhaseName: phase.name,
-        unitPrice: parseDecimal(phase.price),
-        quantity: sliced.length,
-        seatIds: sliced.map((s) => s.id),
-        seatLabels: sliced.map((s) => s.label),
+    const existing = items.find((i) => i.ticketTypeId === ticketType.id);
+    const normalizedRow = rowLabel?.trim().toUpperCase() || undefined;
+    if (!existing) {
+      const otherQty = items.reduce((sum, i) => sum + i.quantity, 0);
+      const maxAllowed = Math.max(
+        0,
+        Math.min(MAX_TICKETS_PER_ORDER - otherQty, ticketType.availableCount),
+      );
+      if (maxAllowed <= 0) return;
+      set({
+        items: [
+          ...items,
+          {
+            ticketTypeId: ticketType.id,
+            ticketTypeName: ticketType.name,
+            seatingType: ticketType.seatingType,
+            pricingPhaseId: phase.id,
+            pricingPhaseName: phase.name,
+            unitPrice: parseDecimal(phase.price),
+            quantity: 1,
+            ...(normalizedRow ? { rowLabel: normalizedRow } : {}),
+          },
+        ],
+        idempotencyKey: makeKey(),
       });
+      return;
     }
-    set({ items: filtered, idempotencyKey: makeKey() });
+
+    const updated = items.map((i) =>
+      i.ticketTypeId === ticketType.id
+        ? { ...i, rowLabel: normalizedRow }
+        : i,
+    );
+    set({ items: updated, idempotencyKey: makeKey() });
   },
 
   setPaymentMethod: (paymentMethod) => set({ paymentMethod }),

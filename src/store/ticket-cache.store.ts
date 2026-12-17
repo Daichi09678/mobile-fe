@@ -80,10 +80,18 @@ export const useTicketCacheStore = create<TicketCacheState>((set, get) => ({
       for (const order of validDetails) {
         const ev = eventMap.get(order.eventId);
         const orderItemMap = new Map(order.items.map((item) => [item.id, item]));
+        const seatLabelMap = new Map(
+          (order.assignedSeats ?? []).map((seat) => [seat.id, seat.label]),
+        );
         const tickets = order.tickets ?? [];
 
         for (const ticket of tickets) {
           const matchedItem = orderItemMap.get(ticket.orderItemId);
+          const resolvedSeatLabel =
+            ticket.seatLabel ??
+            (ticket.seatId
+              ? seatLabelMap.get(ticket.seatId) ?? 'Kursi Terdaftar'
+              : null);
           flattened.push({
             ticket,
             orderId: order.id,
@@ -99,7 +107,7 @@ export const useTicketCacheStore = create<TicketCacheState>((set, get) => ({
             eventBannerUrl: ev?.bannerUrl,
             ticketTypeName: matchedItem?.ticketTypeName ?? 'Tiket Konser',
             unitPrice: matchedItem?.unitPrice,
-            seatLabel: ticket.seatId ? 'Kursi Terdaftar' : null,
+            seatLabel: resolvedSeatLabel,
           });
         }
       }

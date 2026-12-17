@@ -241,7 +241,8 @@ export default function OrderDetailScreen() {
                 <View style={styles.flex}>
                   <Text style={styles.ticketCode}>{t.ticketCode}</Text>
                   <Text style={styles.ticketSub}>
-                    Tiket #{idx + 1} · Ketuk untuk buka QR Boarding Pass
+                    Tiket #{idx + 1}
+                    {t.seatLabel ? ` · Kursi ${t.seatLabel}` : ''} · Ketuk untuk buka QR Boarding Pass
                   </Text>
                 </View>
                 <StatusBadge
@@ -283,6 +284,15 @@ export default function OrderDetailScreen() {
             </View>
           ))}
 
+          {order.assignedSeats && order.assignedSeats.length > 0 ? (
+            <View style={styles.billRow}>
+              <Text style={styles.billLabel}>Kursi Ditetapkan</Text>
+              <Text style={styles.billVal}>
+                {order.assignedSeats.map((s) => s.label).join(', ')}
+              </Text>
+            </View>
+          ) : null}
+
           <View style={styles.divider} />
 
           <View style={styles.billRow}>
@@ -305,6 +315,15 @@ export default function OrderDetailScreen() {
               {formatIDR(order.platformFeeAmount)}
             </Text>
           </View>
+          {order.assignedSeats && order.assignedSeats.length > 0 ? (
+            <View style={styles.billRow}>
+              <Text style={styles.billLabel}>Kursi Ditetapkan</Text>
+              <Text style={styles.billVal}>
+                {order.assignedSeats.map((s) => s.label).join(', ')}
+              </Text>
+            </View>
+          ) : null}
+
           <View style={styles.divider} />
           <View style={styles.billRow}>
             <Text style={styles.billTotalLabel}>Total Pembayaran</Text>
